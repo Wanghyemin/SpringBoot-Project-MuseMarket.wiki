@@ -1,21 +1,10 @@
 # 📌 Home
 
 
-### ✔️Main Page
- - BootStrap을 사용하여 일정하게 변환되는 이미지 출력할 수 있도록 하였음
+### ✔️ Main
+ - BootStrap을 사용하여 일정 시간 후 변환되는 이미지 출력
  - 로그인 했을 시 판매 물품으로 들어갈 수 있음
 
-### 📷 View
-<details>
-<summary> Image </summary>
-
-![Login 화면](https://github.com/chaehyuenwoo/SpringBoot-Project-MEGABOX/blob/main/%ED%99%94%EB%A9%B4%20%EC%BA%A1%EC%B3%90/%ED%9A%8C%EC%9B%90%EA%B4%80%EB%A6%AC/%EB%A1%9C%EA%B7%B8%EC%9D%B8.png)
-</details>
-
-***
-
-### ✔️ ID 찾기
- - 회원 가입할 때 작성한 이름과 이메일을 DB에서 가져와서 사용자가 입력한 값과 비교를 해서 값이 일치할 때 사용자의 ID를 보여준다.
 
 ### 💻 code
 
@@ -23,98 +12,7 @@
 <summary> MemberController.java </summary>
 
 ``` java
-//로그인 - 회원 가입 컨트롤러
-@RestController("memberController")
-@RequestMapping("/movie")
-public class MemberController {
-		
-	//얘를 호출하면 MemberServiceImpl이 딸려 들어옴
-	@Resource
-	private MemberService memberService;
 
-	// ID 찾기 화면
-	@RequestMapping(value = "/searchId", method = {RequestMethod.POST, RequestMethod.GET})
-	public ModelAndView searchId(HttpServletRequest request, HttpServletResponse response) {
-		
-		ModelAndView mav = new ModelAndView();
-		
-		mav.setViewName("member/searchId");
-		
-		return mav;
-	}
-	
-	// ID찾기 화면 처리
-	@RequestMapping(value = "/searchId_ok", method = {RequestMethod.POST, RequestMethod.GET})
-	public ModelAndView searchId_ok(MemberDTO dto, HttpServletRequest request, HttpServletResponse response) throws Exception {
-		
-		ModelAndView mav = new ModelAndView();
-		dto.getEmail1();
-		String id = memberService.findId(dto);
-		request.setAttribute("id", id);
-		
-		mav.setViewName("member/searchId_com");
-		
-		return mav;
-	}
-	
-	//Id 찾기 DB판별 Ajax
-	@RequestMapping(value = "/idAjax",method = {RequestMethod.GET,RequestMethod.POST})
-        @ResponseBody
-        public Map<Object, Object> idAjax(@RequestBody MemberDTO dto ) throws Exception {
-        
-            String id="";
-            Map<Object, Object> map = new HashMap<Object, Object>();
- 
-            id = memberService.findId(dto);
-        
-            map.put("cnt", id);
- 
-            return map;
-        }
-}
-```
-</details>
-
-<details>
-<summary> MemberServiceImpl.java </summary>
-
-``` java
-//MemberService 인터페이스를 구현한 Class
-@Service("memberService") //객체 생성
-public class MemberServiceImpl implements MemberService {
-	
-	@Autowired ////memberMapper에 있는 sql문을 MemberServiceImpl로 읽어와서 의존성 주입하여 객체 생성한 것.
-	private MemberMapper memberMapper; //의존성 주입
-		
-	// ID 찾기
-	@Override
-	public String findId(MemberDTO dto) throws Exception {
-		
-		String id = memberMapper.findId(dto);
-		
-		return id;
-	}
-}
-```
-</details>
-
-<details>
-<summary> memberMapper.xml </summary>
-
-``` xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE mapper
-PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
-"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-
-<mapper namespace="com.finalProject.mapper.MemberMapper">
-
-<!-- ID 찾기 -->
-<select id="findId" parameterType="com.finalProject.dto.MemberDTO" resultType="String">
-     select id from moviemember
-     where name = #{name} and email1=#{email1}
-</select>
-</mapper>
 ```
 </details>
 
@@ -122,14 +20,152 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 <details>
 <summary> Image </summary>
 
-![ID 찾기 화면](https://github.com/chaehyuenwoo/SpringBoot-Project-MEGABOX/blob/main/%ED%99%94%EB%A9%B4%20%EC%BA%A1%EC%B3%90/%ED%9A%8C%EC%9B%90%EA%B4%80%EB%A6%AC/ID%EC%B0%BE%EA%B8%B0.png)
-![ID 찾기 결과](https://github.com/chaehyuenwoo/SpringBoot-Project-MEGABOX/blob/main/%ED%99%94%EB%A9%B4%20%EC%BA%A1%EC%B3%90/%ED%9A%8C%EC%9B%90%EA%B4%80%EB%A6%AC/ID%EC%B0%BE%EA%B8%B0%20%EA%B2%B0%EA%B3%BC%ED%99%94%EB%A9%B4.png)
 </details>
 
 ***
 
-### ✔️ PW 찾기
- - 회원 가입할 때 작성한 이름과 이메일을 DB에서 가져와서 사용자가 입력한 값과 비교를 해서 값이 일치할 때 사용자의 ID를 보여준다.
+### ✔️ 로그인
+ - 로그인 시 DB에 저장된 ID와 PW를 가져와 사용자가 입력한 값과 비교해서 값이 일치할 때 로그인 허용
+ - 로그인 정보 불일치 시 팝업창을 통해 정보 확인 alert창 띄움 
+ - 로그인 성공 시 Session 생성 및 메인 페이지로 이동
+
+
+### 💻 code
+
+<details>
+<summary> UsersController.java </summary>
+
+``` java
+@Controller
+public class UsersController {
+
+	@Autowired
+	private UsersService service;
+
+	@RequestMapping("/login.action")
+	@ResponseBody
+	public boolean login(@RequestBody UsersDTO dto,HttpSession session, HttpServletResponse response) throws Exception{
+
+		UsersDTO usersDTO = service.login(dto);
+		if (ObjectUtils.isEmpty(usersDTO)) {
+			return false;
+		}
+		session.setAttribute("login", usersDTO);
+		session.setMaxInactiveInterval(60*60*24);
+		
+		return true;
+	}
+}
+```
+</details>
+
+<details>
+<summary> UsersMapper.xml </summary>
+
+``` xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.spring.boot.mapper.UsersMapper">
+<!--  로그인 처리  -->
+<select id="login" parameterType="com.spring.boot.dto.UsersDTO" resultType="com.spring.boot.dto.UsersDTO"> 
+	select userNo, userId, userPwd, userName, userEmail, userAddr, 
+	userTel, userGender, userBirth from users where userId = #{userId} and userPwd = #{userPwd} 
+</select>
+</mapper>
+```
+</details>
+
+<details>
+<summary> loginForm.html </summary>
+
+``` html
+// Ajax를 사용한 비밀번호 
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+</head>
+<script>
+    function login() {
+        let loginObj = {};
+        loginObj.userId = $('#userId').val();
+        loginObj.userPwd = $('#userPwd').val();
+
+        $.ajax({
+            url: "/login.action",
+            method: "POST",
+            data:JSON.stringify(loginObj),
+            contentType:"application/json; charset=utf-8",
+            success : function(isResult) {
+                if (isResult){
+                    document.location = "/";
+                } else {
+                    alert("아이디, 비밀번호를 확인해 주세요.");
+                }
+            },
+            error : function(xhr, status, error) {
+                alert("회원가입이 되어있지 않습니다.");
+                console.log(xhr);
+                console.log(status);
+                console.log(error);
+            }
+        });
+    }
+</script>
+<body>
+<hr/>
+		<div class="container">
+			<div class="row" style="padding-left: 415px">
+				<div class="col-sm-4 col-sm-offset-1">
+					<div class="login-form"><!--login form-->
+						<h2>Login to your account</h2>
+						<form action="#">
+							<input type="text" name="userId" id="userId" placeholder="ID" style="width: 280px;"/>
+							<input type="password" name="userPwd" id="userPwd" placeholder="Password" style="width: 280px;" />
+							<!-- <span>
+								<input type="checkbox" class="checkbox"> 
+								Keep me signed in
+							</span> -->
+							<div style="width: 80px; height: 1px; padding-top: 1px; margin-left: 40px;">
+								<button type="button" value=" Login " class="btn btn-default" style="width: 80px;"
+								onclick="login();" >Login</button>
+							</div>
+							<div align="right" style="padding-right: 25px; ">
+								<button type="button" value=" Sign Up " class="btn btn-default" style="width: 100px; margin-left: 130px;"
+								onclick="javascript:location.href='/signupForm.action';">Sign Up</button>	
+							</div>
+							<br/>
+							<div style="margin-left: 50px;">
+								<a th:href="@{findUserIdForm.action}">아이디 찾기 | </a>
+	  							<a th:href="@{findUserPwdForm.action}">비밀번호 찾기</a>
+  							</div>
+						</form>
+					</div><!--/login form-->
+				</div>
+			</div>
+		</div>
+	<hr/>
+</body>
+</html>
+```
+</details>
+
+### 📷 View
+<details>
+<summary> Image </summary>
+
+</details>
+
+***
+
+
+### ✔️ 회원가입
+ - ID 중복값 확인, PWD 재확인 등 기타 개인정보 입력
+ - 로그인 했을 시 판매 물품으로 들어갈 수 있음
+
 
 ### 💻 code
 
@@ -137,102 +173,7 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 <summary> MemberController.java </summary>
 
 ``` java
-//로그인 - 회원 가입 컨트롤러
-@RestController("memberController")
-@RequestMapping("/movie")
-public class MemberController {
-		
-	//얘를 호출하면 MemberServiceImpl이 딸려 들어옴
-	@Resource
-	private MemberService memberService;
 
-	// PW 찾기 화면
-	@RequestMapping(value = "/searchPw", method = {RequestMethod.POST, RequestMethod.GET})
-	public ModelAndView searchPw(HttpServletRequest request, HttpServletResponse response) {
-		
-		ModelAndView mav = new ModelAndView();
-		
-		mav.setViewName("member/searchPw");
-		
-		return mav;
-	}
-	
-	// PW 찾기 화면 처리
-	@RequestMapping(value = "/searchPw_ok", method = {RequestMethod.POST, RequestMethod.GET})
-	public ModelAndView searchPw_ok(MemberDTO dto, HttpServletRequest request, HttpServletResponse response) throws Exception {
-		
-		ModelAndView mav = new ModelAndView();
-		//dto.getEmail1();
-		//String id = memberService.findId(dto);
-		//request.setAttribute("id", id);
-		
-		dto.getName();
-		String pw = memberService.findPw(dto);
-		request.setAttribute("pw", pw);
-		
-		
-		mav.setViewName("member/searchPw_com");
-		
-		return mav;
-	}	
-	
-	// PW 찾기 DB 판별 Ajax
-	@RequestMapping(value = "/pwAjax",method = {RequestMethod.GET,RequestMethod.POST})
-        @ResponseBody
-        public Map<Object, Object> pwAjax(@RequestBody MemberDTO dto ) throws Exception {
-        
-		String pw="";
-		Map<Object, Object> map = new HashMap<Object, Object>();
-		pw = memberService.findPw(dto);
-		map.put("cnt", pw);
- 
-        return map;
-    }		
-
-}
-```
-</details>
-
-<details>
-<summary> MemberServiceImpl.java </summary>
-
-``` java
-//MemberService 인터페이스를 구현한 Class
-@Service("memberService") //객체 생성
-public class MemberServiceImpl implements MemberService {
-	
-	@Autowired ////memberMapper에 있는 sql문을 MemberServiceImpl로 읽어와서 의존성 주입하여 객체 생성한 것.
-	private MemberMapper memberMapper; //의존성 주입
-		
-	// PW 찾기
-	@Override
-	public String findPw(MemberDTO dto) throws Exception {
-		
-		String pw = memberMapper.findPw(dto);
-		
-		return pw;
-	}
-}
-```
-</details>
-
-<details>
-<summary> memberMapper.xml </summary>
-
-``` xml
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE mapper
-PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
-"http://mybatis.org/dtd/mybatis-3-mapper.dtd">
-
-<mapper namespace="com.finalProject.mapper.MemberMapper">
-
-<!-- PW 찾기 -->
-<select id="findPw" parameterType="com.finalProject.dto.MemberDTO" resultType="String">
-     select pwd from moviemember
-     where id = #{id} and name=#{name}
-</select>
-</mapper>
 ```
 </details>
 
@@ -240,6 +181,6 @@ PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
 <details>
 <summary> Image </summary>
 
-![PW 찾기 화면](https://github.com/chaehyuenwoo/SpringBoot-Project-MEGABOX/blob/main/%ED%99%94%EB%A9%B4%20%EC%BA%A1%EC%B3%90/%ED%9A%8C%EC%9B%90%EA%B4%80%EB%A6%AC/%EB%B9%84%EB%B0%80%EB%B2%88%ED%98%B8%20%EC%B0%BE%EA%B8%B0.png)
-![PW 찾기 결과](https://github.com/chaehyuenwoo/SpringBoot-Project-MEGABOX/blob/main/%ED%99%94%EB%A9%B4%20%EC%BA%A1%EC%B3%90/%ED%9A%8C%EC%9B%90%EA%B4%80%EB%A6%AC/PW%EC%B0%BE%EA%B8%B0%20%EA%B2%B0%EA%B3%BC%ED%99%94%EB%A9%B4.png)
 </details>
+
+***
